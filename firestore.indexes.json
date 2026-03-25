@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "intakeRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "intakeAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
