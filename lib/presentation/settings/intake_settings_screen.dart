@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../application/home/home_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
+import '../../core/utils/snack_bar_helper.dart';
 import '../../data/datasources/firestore_datasource.dart';
 import '../../data/repositories/auth_repository.dart';
 
@@ -22,6 +23,19 @@ class _IntakeSettingsScreenState
   final _targetCtrl = TextEditingController();
   int _dailyCount = 3;
   bool _loaded = false;
+  bool _isDirty = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _targetCtrl.addListener(_markDirty);
+  }
+
+  void _markDirty() {
+    if (_loaded && !_isDirty) {
+      setState(() => _isDirty = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -38,10 +52,12 @@ class _IntakeSettingsScreenState
         (settings?['targetProteinGram'] as num?)?.toDouble() ?? 90.0;
     final count =
         (profile?['dailyIntakeCount'] as num?)?.toInt() ?? 3;
+    _targetCtrl.removeListener(_markDirty);
     setState(() {
       _targetCtrl.text = target.toStringAsFixed(0);
       _dailyCount = count;
     });
+    _targetCtrl.addListener(_markDirty);
   }
 
   Future<void> _save() async {
@@ -58,22 +74,25 @@ class _IntakeSettingsScreenState
     });
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('저장되었습니다'),
-        backgroundColor: AppColors.success,
-      ),
-    );
+    setState(() => _isDirty = false);
+    SnackBarHelper.showSuccess(context, '저장되었습니다');
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(userStreamProvider);
-
     userAsync.whenData(_loadData);
+    final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_isDirty,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        final leave = await _confirmDiscard(context);
+        if (leave && context.mounted) context.pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('섭취 설정'),
         leading: IconButton(
@@ -96,80 +115,65 @@ class _IntakeSettingsScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 목표 단백질량
-            const Text('하루 목표 단백질량',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            Text('하루 목표 단백질량',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSizes.spacingItem),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSizes.paddingCard),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('목표 단백질 (g)',
-                        style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13)),
+                    Text('목표 단백질 (g)',
+                        style: theme.textTheme.bodySmall),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _targetCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(
+                              decimal: true),
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(
                             RegExp(r'[\d.]'))
                       ],
-                      style: const TextStyle(
-                          color: AppColors.textPrimary,
+                      style: TextStyle(
+                          color: theme.colorScheme.onSurface,
                           fontSize: 18,
                           fontWeight: FontWeight.w600),
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         suffixText: 'g',
-                        suffixStyle: const TextStyle(
-                            color: AppColors.textSecondary),
-                        filled: true,
-                        fillColor: AppColors.surfaceVariant,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    // 권장량 빠른 선택
-                    const Text('권장량 빠른 선택',
-                        style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12)),
+                    const SizedBox(height: AppSizes.spacingItem),
+                    Text('권장량 빠른 선택',
+                        style: theme.textTheme.bodySmall),
                     const SizedBox(height: 8),
                     Row(
                       children: [60, 80, 100, 120].map((g) {
+                        final isSelected = _targetCtrl.text == '$g';
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: InkWell(
-                            onTap: () => setState(
-                                () => _targetCtrl.text = '$g'),
-                            borderRadius:
-                                BorderRadius.circular(8),
-                            child: Container(
+                            onTap: () => setState(() { _targetCtrl.text = '$g'; if (_loaded) _isDirty = true; }),
+                            borderRadius: BorderRadius.circular(8),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 8),
                               decoration: BoxDecoration(
-                                color:
-                                    _targetCtrl.text == '$g'
-                                        ? AppColors.primary
-                                        : AppColors.surfaceVariant,
-                                borderRadius:
-                                    BorderRadius.circular(8),
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : theme.dividerColor.withOpacity(0.5),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 '${g}g',
                                 style: TextStyle(
-                                  color: _targetCtrl.text == '$g'
+                                  color: isSelected
                                       ? Colors.white
-                                      : AppColors.textSecondary,
+                                      : theme.colorScheme.onSurface
+                                          .withOpacity(0.6),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -183,34 +187,29 @@ class _IntakeSettingsScreenState
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSizes.spacingSection),
 
             // 하루 섭취 횟수
-            const Text('하루 섭취 횟수',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            Text('하루 섭취 횟수',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSizes.spacingItem),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSizes.paddingCard),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment:
                           MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('섭취 횟수',
-                            style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 15)),
+                        Text('섭취 횟수',
+                            style: theme.textTheme.titleMedium),
                         Row(
                           children: [
                             IconButton(
                               onPressed: _dailyCount > 1
-                                  ? () => setState(
-                                      () => _dailyCount--)
+                                  ? () => setState(() { _dailyCount--; if (_loaded) _isDirty = true; })
                                   : null,
                               icon: const Icon(
                                   Icons.remove_circle_outline),
@@ -218,16 +217,15 @@ class _IntakeSettingsScreenState
                             ),
                             Text(
                               '$_dailyCount회',
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             IconButton(
                               onPressed: _dailyCount < 6
-                                  ? () => setState(
-                                      () => _dailyCount++)
+                                  ? () => setState(() { _dailyCount++; if (_loaded) _isDirty = true; })
                                   : null,
                               icon: const Icon(
                                   Icons.add_circle_outline),
@@ -240,10 +238,11 @@ class _IntakeSettingsScreenState
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         activeTrackColor: AppColors.primary,
-                        inactiveTrackColor: AppColors.surfaceVariant,
+                        inactiveTrackColor:
+                            theme.dividerColor,
                         thumbColor: AppColors.primary,
                         overlayColor:
-                            AppColors.primary.withOpacity(0.2),
+                            AppColors.primary.withOpacity(0.15),
                         trackHeight: 4,
                       ),
                       child: Slider(
@@ -251,22 +250,14 @@ class _IntakeSettingsScreenState
                         min: 1,
                         max: 6,
                         divisions: 5,
-                        onChanged: (v) =>
-                            setState(() => _dailyCount = v.round()),
+                        onChanged: (v) => setState(() { _dailyCount = v.round(); if (_loaded) _isDirty = true; }),
                       ),
                     ),
-                    const Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('1회',
-                            style: TextStyle(
-                                color: AppColors.textHint,
-                                fontSize: 12)),
-                        Text('6회',
-                            style: TextStyle(
-                                color: AppColors.textHint,
-                                fontSize: 12)),
+                        Text('1회', style: theme.textTheme.bodySmall),
+                        Text('6회', style: theme.textTheme.bodySmall),
                       ],
                     ),
                   ],
@@ -276,6 +267,28 @@ class _IntakeSettingsScreenState
           ],
         ),
       ),
+      ), // PopScope
     );
+  }
+
+  Future<bool> _confirmDiscard(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('저장 안한 변경사항'),
+        content: const Text('변경사항이 저장되지 않았어요.\n나가시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('나가기', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    return result == true;
   }
 }

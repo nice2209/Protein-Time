@@ -71,10 +71,12 @@ class AuthRepository {
     await _authDs.currentUser?.reload();
   }
 
-  Future<void> signInWithKakao() async {
-    // TODO: Kakao SDK -> Cloud Function Custom Token -> Firebase Auth
-    // 카카오 개발자 앱 등록 후 구현
-    throw const AppException('카카오 로그인은 준비 중입니다');
+  Future<UserCredential> signInWithGoogle() async {
+    try {
+      return await _authDs.signInWithGoogle();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException.fromFirebase(e.code);
+    }
   }
 
   Future<void> signOut() async {

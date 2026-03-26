@@ -1,5 +1,5 @@
 abstract class AppStrings {
-  static const String appName = '프로틴타임';
+  static const String appName = 'Protein Time';
 
   // 인증
   static const String login = '로그인';
@@ -10,7 +10,6 @@ abstract class AppStrings {
   static const String passwordConfirm = '비밀번호 확인';
   static const String verificationCode = '인증번호';
   static const String sendCode = '인증번호 발송';
-  static const String kakaoLogin = '카카오로 시작하기';
 
   // 에러 메시지
   static const String errRequired = '값을 입력해주세요';

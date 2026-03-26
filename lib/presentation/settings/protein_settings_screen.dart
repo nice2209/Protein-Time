@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../application/home/home_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
+import '../../core/utils/snack_bar_helper.dart';
 import '../../data/datasources/firestore_datasource.dart';
 import '../../data/repositories/auth_repository.dart';
 
@@ -23,6 +24,21 @@ class _ProteinSettingsScreenState
   final _proteinPerServingCtrl = TextEditingController(text: '24');
   final _caloriesPerServingCtrl = TextEditingController(text: '120');
   bool _loaded = false;
+  bool _isDirty = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _servingSizeCtrl.addListener(_markDirty);
+    _proteinPerServingCtrl.addListener(_markDirty);
+    _caloriesPerServingCtrl.addListener(_markDirty);
+  }
+
+  void _markDirty() {
+    if (_loaded && !_isDirty) {
+      setState(() => _isDirty = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -37,10 +53,13 @@ class _ProteinSettingsScreenState
     _loaded = true;
     final info = userData['settings']?['proteinInfo'];
     if (info == null) return;
+    // Temporarily remove listeners to avoid marking dirty during load
+    _servingSizeCtrl.removeListener(_markDirty);
+    _proteinPerServingCtrl.removeListener(_markDirty);
+    _caloriesPerServingCtrl.removeListener(_markDirty);
     setState(() {
       _servingSizeCtrl.text =
-          (info['servingSizeGram'] as num?)?.toStringAsFixed(0) ??
-              '30';
+          (info['servingSizeGram'] as num?)?.toStringAsFixed(0) ?? '30';
       _proteinPerServingCtrl.text =
           (info['proteinPerServing'] as num?)?.toStringAsFixed(0) ??
               '24';
@@ -48,6 +67,9 @@ class _ProteinSettingsScreenState
           (info['caloriesPerServing'] as num?)?.toStringAsFixed(0) ??
               '120';
     });
+    _servingSizeCtrl.addListener(_markDirty);
+    _proteinPerServingCtrl.addListener(_markDirty);
+    _caloriesPerServingCtrl.addListener(_markDirty);
   }
 
   Future<void> _save() async {
@@ -70,12 +92,8 @@ class _ProteinSettingsScreenState
     });
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('저장되었습니다'),
-        backgroundColor: AppColors.success,
-      ),
-    );
+    setState(() => _isDirty = false);
+    SnackBarHelper.showSuccess(context, '저장되었습니다');
     context.pop();
   }
 
@@ -83,16 +101,23 @@ class _ProteinSettingsScreenState
   Widget build(BuildContext context) {
     final userAsync = ref.watch(userStreamProvider);
     userAsync.whenData(_loadData);
+    final theme = Theme.of(context);
 
     final serving = double.tryParse(_servingSizeCtrl.text) ?? 30.0;
-    final protein =
-        double.tryParse(_proteinPerServingCtrl.text) ?? 24.0;
+    final protein = double.tryParse(_proteinPerServingCtrl.text) ?? 24.0;
     final calories =
         double.tryParse(_caloriesPerServingCtrl.text) ?? 120.0;
     final proteinRate =
         serving > 0 ? (protein / serving * 100) : 0.0;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_isDirty,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        final leave = await _confirmDiscard(context);
+        if (leave && context.mounted) context.pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('프로틴 설정'),
         leading: IconButton(
@@ -114,15 +139,13 @@ class _ProteinSettingsScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('1스쿱 영양 정보',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            Text('1스쿱 영양 정보',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSizes.spacingItem),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSizes.paddingCard),
                 child: Column(
                   children: [
                     _NutritionField(
@@ -131,14 +154,14 @@ class _ProteinSettingsScreenState
                       suffix: 'g',
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSizes.spacingItem),
                     _NutritionField(
                       label: '단백질 함량',
                       controller: _proteinPerServingCtrl,
                       suffix: 'g',
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSizes.spacingItem),
                     _NutritionField(
                       label: '칼로리',
                       controller: _caloriesPerServingCtrl,
@@ -149,30 +172,26 @@ class _ProteinSettingsScreenState
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSizes.spacingSection),
 
             // 미리보기
-            const Text('계산 미리보기',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            Text('계산 미리보기',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSizes.spacingItem),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSizes.paddingCard),
                 child: Column(
                   children: [
                     _PreviewRow(
                         label: '단백질 비율',
                         value: '${proteinRate.toStringAsFixed(1)}%'),
-                    const Divider(
-                        height: 20, color: AppColors.surfaceVariant),
+                    Divider(height: 20),
                     _PreviewRow(
                         label: '1회 섭취 단백질',
                         value: '${protein.toStringAsFixed(0)}g'),
-                    const Divider(
-                        height: 20, color: AppColors.surfaceVariant),
+                    Divider(height: 20),
                     _PreviewRow(
                         label: '1회 섭취 칼로리',
                         value: '${calories.toStringAsFixed(0)}kcal'),
@@ -180,15 +199,13 @@ class _ProteinSettingsScreenState
                 ),
               ),
             ),
+            const SizedBox(height: AppSizes.spacingSection),
 
-            const SizedBox(height: 20),
-            // 인기 프로틴 프리셋
-            const Text('프리셋 빠른 선택',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            // 프리셋
+            Text('프리셋 빠른 선택',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSizes.spacingItem),
             ..._presets.map((p) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: InkWell(
@@ -205,25 +222,21 @@ class _ProteinSettingsScreenState
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(
-                            AppSizes.cardRadius),
-                        border: Border.all(
-                            color: AppColors.surfaceVariant),
+                        color: theme.cardTheme.color,
+                        borderRadius:
+                            BorderRadius.circular(AppSizes.cardRadius),
+                        border: Border.all(color: theme.dividerColor),
                       ),
                       child: Row(
                         mainAxisAlignment:
                             MainAxisAlignment.spaceBetween,
                         children: [
                           Text(p['name'] as String,
-                              style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w500)),
+                              style: theme.textTheme.titleMedium),
                           Text(
-                              '${p['serving']!.toStringAsFixed(0)}g / ${p['protein']!.toStringAsFixed(0)}g 단백질',
-                              style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 13)),
+                            '${p['serving']!.toStringAsFixed(0)}g / ${p['protein']!.toStringAsFixed(0)}g 단백질',
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ],
                       ),
                     ),
@@ -232,7 +245,29 @@ class _ProteinSettingsScreenState
           ],
         ),
       ),
+      ), // PopScope
     );
+  }
+
+  Future<bool> _confirmDiscard(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('저장 안한 변경사항'),
+        content: const Text('변경사항이 저장되지 않았어요.\n나가시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('나가기', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    return result == true;
   }
 
   static const _presets = <Map<String, dynamic>>[
@@ -272,13 +307,12 @@ class _NutritionField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: [
         SizedBox(
           width: 120,
-          child: Text(label,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 14)),
+          child: Text(label, style: theme.textTheme.bodyMedium),
         ),
         Expanded(
           child: TextField(
@@ -289,21 +323,13 @@ class _NutritionField extends StatelessWidget {
               FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))
             ],
             onChanged: onChanged,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
+            style: TextStyle(
+                color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               suffixText: suffix,
-              suffixStyle: const TextStyle(
-                  color: AppColors.textSecondary),
-              filled: true,
-              fillColor: AppColors.surfaceVariant,
               contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12, vertical: 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
             ),
           ),
         ),
@@ -319,12 +345,11 @@ class _PreviewRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
-            style: const TextStyle(
-                color: AppColors.textSecondary, fontSize: 14)),
+        Text(label, style: theme.textTheme.bodyMedium),
         Text(value,
             style: const TextStyle(
                 color: AppColors.primary,

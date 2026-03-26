@@ -6,10 +6,15 @@ part 'ai_recommendation.g.dart';
 @freezed
 class AiRecommendation with _$AiRecommendation {
   const factory AiRecommendation({
-    required String id,
+    @Default('') String id,
     required double dailyProteinGram,
-    required double perIntakeGram,
-    required int intakeCount,
+    // Legacy field kept for backwards compatibility
+    @Default(0.0) double perIntakeGram,
+    @Default(0) int intakeCount,
+    // New fields from Firebase AI Logic response
+    @Default(0) int servingsPerDay,
+    @Default(0.0) double proteinPerServing,
+    @Default([]) List<String> tips,
     required String reasoning,
     @Default(false) bool applied,
     required DateTime createdAt,

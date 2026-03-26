@@ -21,9 +21,14 @@ AiRecommendation _$AiRecommendationFromJson(Map<String, dynamic> json) {
 /// @nodoc
 mixin _$AiRecommendation {
   String get id => throw _privateConstructorUsedError;
-  double get dailyProteinGram => throw _privateConstructorUsedError;
+  double get dailyProteinGram =>
+      throw _privateConstructorUsedError; // Legacy field kept for backwards compatibility
   double get perIntakeGram => throw _privateConstructorUsedError;
-  int get intakeCount => throw _privateConstructorUsedError;
+  int get intakeCount =>
+      throw _privateConstructorUsedError; // New fields from Firebase AI Logic response
+  int get servingsPerDay => throw _privateConstructorUsedError;
+  double get proteinPerServing => throw _privateConstructorUsedError;
+  List<String> get tips => throw _privateConstructorUsedError;
   String get reasoning => throw _privateConstructorUsedError;
   bool get applied => throw _privateConstructorUsedError;
   DateTime get createdAt => throw _privateConstructorUsedError;
@@ -45,6 +50,9 @@ abstract class $AiRecommendationCopyWith<$Res> {
       double dailyProteinGram,
       double perIntakeGram,
       int intakeCount,
+      int servingsPerDay,
+      double proteinPerServing,
+      List<String> tips,
       String reasoning,
       bool applied,
       DateTime createdAt});
@@ -67,6 +75,9 @@ class _$AiRecommendationCopyWithImpl<$Res, $Val extends AiRecommendation>
     Object? dailyProteinGram = null,
     Object? perIntakeGram = null,
     Object? intakeCount = null,
+    Object? servingsPerDay = null,
+    Object? proteinPerServing = null,
+    Object? tips = null,
     Object? reasoning = null,
     Object? applied = null,
     Object? createdAt = null,
@@ -88,6 +99,18 @@ class _$AiRecommendationCopyWithImpl<$Res, $Val extends AiRecommendation>
           ? _value.intakeCount
           : intakeCount // ignore: cast_nullable_to_non_nullable
               as int,
+      servingsPerDay: null == servingsPerDay
+          ? _value.servingsPerDay
+          : servingsPerDay // ignore: cast_nullable_to_non_nullable
+              as int,
+      proteinPerServing: null == proteinPerServing
+          ? _value.proteinPerServing
+          : proteinPerServing // ignore: cast_nullable_to_non_nullable
+              as double,
+      tips: null == tips
+          ? _value.tips
+          : tips // ignore: cast_nullable_to_non_nullable
+              as List<String>,
       reasoning: null == reasoning
           ? _value.reasoning
           : reasoning // ignore: cast_nullable_to_non_nullable
@@ -117,6 +140,9 @@ abstract class _$$AiRecommendationImplCopyWith<$Res>
       double dailyProteinGram,
       double perIntakeGram,
       int intakeCount,
+      int servingsPerDay,
+      double proteinPerServing,
+      List<String> tips,
       String reasoning,
       bool applied,
       DateTime createdAt});
@@ -137,6 +163,9 @@ class __$$AiRecommendationImplCopyWithImpl<$Res>
     Object? dailyProteinGram = null,
     Object? perIntakeGram = null,
     Object? intakeCount = null,
+    Object? servingsPerDay = null,
+    Object? proteinPerServing = null,
+    Object? tips = null,
     Object? reasoning = null,
     Object? applied = null,
     Object? createdAt = null,
@@ -158,6 +187,18 @@ class __$$AiRecommendationImplCopyWithImpl<$Res>
           ? _value.intakeCount
           : intakeCount // ignore: cast_nullable_to_non_nullable
               as int,
+      servingsPerDay: null == servingsPerDay
+          ? _value.servingsPerDay
+          : servingsPerDay // ignore: cast_nullable_to_non_nullable
+              as int,
+      proteinPerServing: null == proteinPerServing
+          ? _value.proteinPerServing
+          : proteinPerServing // ignore: cast_nullable_to_non_nullable
+              as double,
+      tips: null == tips
+          ? _value._tips
+          : tips // ignore: cast_nullable_to_non_nullable
+              as List<String>,
       reasoning: null == reasoning
           ? _value.reasoning
           : reasoning // ignore: cast_nullable_to_non_nullable
@@ -178,25 +219,49 @@ class __$$AiRecommendationImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$AiRecommendationImpl implements _AiRecommendation {
   const _$AiRecommendationImpl(
-      {required this.id,
+      {this.id = '',
       required this.dailyProteinGram,
-      required this.perIntakeGram,
-      required this.intakeCount,
+      this.perIntakeGram = 0.0,
+      this.intakeCount = 0,
+      this.servingsPerDay = 0,
+      this.proteinPerServing = 0.0,
+      final List<String> tips = const [],
       required this.reasoning,
       this.applied = false,
-      required this.createdAt});
+      required this.createdAt})
+      : _tips = tips;
 
   factory _$AiRecommendationImpl.fromJson(Map<String, dynamic> json) =>
       _$$AiRecommendationImplFromJson(json);
 
   @override
+  @JsonKey()
   final String id;
   @override
   final double dailyProteinGram;
+// Legacy field kept for backwards compatibility
   @override
+  @JsonKey()
   final double perIntakeGram;
   @override
+  @JsonKey()
   final int intakeCount;
+// New fields from Firebase AI Logic response
+  @override
+  @JsonKey()
+  final int servingsPerDay;
+  @override
+  @JsonKey()
+  final double proteinPerServing;
+  final List<String> _tips;
+  @override
+  @JsonKey()
+  List<String> get tips {
+    if (_tips is EqualUnmodifiableListView) return _tips;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_tips);
+  }
+
   @override
   final String reasoning;
   @override
@@ -207,7 +272,7 @@ class _$AiRecommendationImpl implements _AiRecommendation {
 
   @override
   String toString() {
-    return 'AiRecommendation(id: $id, dailyProteinGram: $dailyProteinGram, perIntakeGram: $perIntakeGram, intakeCount: $intakeCount, reasoning: $reasoning, applied: $applied, createdAt: $createdAt)';
+    return 'AiRecommendation(id: $id, dailyProteinGram: $dailyProteinGram, perIntakeGram: $perIntakeGram, intakeCount: $intakeCount, servingsPerDay: $servingsPerDay, proteinPerServing: $proteinPerServing, tips: $tips, reasoning: $reasoning, applied: $applied, createdAt: $createdAt)';
   }
 
   @override
@@ -222,6 +287,11 @@ class _$AiRecommendationImpl implements _AiRecommendation {
                 other.perIntakeGram == perIntakeGram) &&
             (identical(other.intakeCount, intakeCount) ||
                 other.intakeCount == intakeCount) &&
+            (identical(other.servingsPerDay, servingsPerDay) ||
+                other.servingsPerDay == servingsPerDay) &&
+            (identical(other.proteinPerServing, proteinPerServing) ||
+                other.proteinPerServing == proteinPerServing) &&
+            const DeepCollectionEquality().equals(other._tips, _tips) &&
             (identical(other.reasoning, reasoning) ||
                 other.reasoning == reasoning) &&
             (identical(other.applied, applied) || other.applied == applied) &&
@@ -231,8 +301,18 @@ class _$AiRecommendationImpl implements _AiRecommendation {
 
   @JsonKey(ignore: true)
   @override
-  int get hashCode => Object.hash(runtimeType, id, dailyProteinGram,
-      perIntakeGram, intakeCount, reasoning, applied, createdAt);
+  int get hashCode => Object.hash(
+      runtimeType,
+      id,
+      dailyProteinGram,
+      perIntakeGram,
+      intakeCount,
+      servingsPerDay,
+      proteinPerServing,
+      const DeepCollectionEquality().hash(_tips),
+      reasoning,
+      applied,
+      createdAt);
 
   @JsonKey(ignore: true)
   @override
@@ -251,10 +331,13 @@ class _$AiRecommendationImpl implements _AiRecommendation {
 
 abstract class _AiRecommendation implements AiRecommendation {
   const factory _AiRecommendation(
-      {required final String id,
+      {final String id,
       required final double dailyProteinGram,
-      required final double perIntakeGram,
-      required final int intakeCount,
+      final double perIntakeGram,
+      final int intakeCount,
+      final int servingsPerDay,
+      final double proteinPerServing,
+      final List<String> tips,
       required final String reasoning,
       final bool applied,
       required final DateTime createdAt}) = _$AiRecommendationImpl;
@@ -266,10 +349,16 @@ abstract class _AiRecommendation implements AiRecommendation {
   String get id;
   @override
   double get dailyProteinGram;
-  @override
+  @override // Legacy field kept for backwards compatibility
   double get perIntakeGram;
   @override
   int get intakeCount;
+  @override // New fields from Firebase AI Logic response
+  int get servingsPerDay;
+  @override
+  double get proteinPerServing;
+  @override
+  List<String> get tips;
   @override
   String get reasoning;
   @override

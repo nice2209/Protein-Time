@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../application/intake/intake_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
+import '../../core/utils/snack_bar_helper.dart';
 import '../../data/datasources/firestore_datasource.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/intake_record.dart';
@@ -141,9 +142,18 @@ class IntakeRecordsScreen extends ConsumerWidget {
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
-              await ref
-                  .read(intakeControllerProvider.notifier)
-                  .deleteRecord(record.id);
+              try {
+                await ref
+                    .read(intakeControllerProvider.notifier)
+                    .deleteRecord(record.id);
+                if (context.mounted) {
+                  SnackBarHelper.showSuccess(context, '기록이 삭제되었습니다');
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  SnackBarHelper.showError(context, '삭제에 실패했습니다');
+                }
+              }
             },
             child: const Text('삭제',
                 style: TextStyle(color: AppColors.error)),
@@ -163,16 +173,17 @@ class _DateSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      color: AppColors.surface,
+      color: theme.colorScheme.surface,
       padding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            icon: const Icon(Icons.chevron_left,
-                color: AppColors.textPrimary),
+            icon: Icon(Icons.chevron_left,
+                color: theme.colorScheme.onSurface),
             onPressed: () => onDateChanged(
                 selectedDate.subtract(const Duration(days: 1))),
           ),
@@ -183,30 +194,30 @@ class _DateSelector extends StatelessWidget {
                 initialDate: selectedDate,
                 firstDate: DateTime(2020),
                 lastDate: DateTime.now(),
-                builder: (context, child) => Theme(
-                  data: ThemeData.dark().copyWith(
-                    colorScheme: const ColorScheme.dark(
-                      primary: AppColors.primary,
-                      surface: AppColors.surface,
-                    ),
-                  ),
-                  child: child!,
-                ),
               );
               if (picked != null) onDateChanged(picked);
             },
-            child: Text(
-              _formatDate(selectedDate),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.calendar_today_outlined,
+                    size: 16,
+                    color: AppColors.primary),
+                const SizedBox(width: 6),
+                Text(
+                  _formatDate(selectedDate),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.chevron_right,
-                color: AppColors.textPrimary),
+            icon: Icon(Icons.chevron_right,
+                color: theme.colorScheme.onSurface),
             onPressed: selectedDate.isBefore(
                     DateTime.now().subtract(const Duration(days: 1)))
                 ? () => onDateChanged(
@@ -234,6 +245,7 @@ class _DaySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final totalProtein =
         records.fold(0.0, (s, r) => s + r.proteinGram);
     final totalCalories =
@@ -241,24 +253,29 @@ class _DaySummary extends StatelessWidget {
 
     return Container(
       padding:
-          const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      color: AppColors.surface,
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(color: theme.dividerColor),
+        ),
+      ),
       child: Row(
         children: [
           _SummaryChip(
               label: '단백질',
               value: '${totalProtein.toStringAsFixed(0)}g',
               color: AppColors.primary),
-          const SizedBox(width: 16),
+          const SizedBox(width: 24),
           _SummaryChip(
               label: '칼로리',
               value: '${totalCalories.toStringAsFixed(0)}kcal',
-              color: AppColors.textSecondary),
-          const SizedBox(width: 16),
+              color: theme.colorScheme.onSurface.withOpacity(0.6)),
+          const SizedBox(width: 24),
           _SummaryChip(
               label: '횟수',
               value: '${records.length}회',
-              color: AppColors.textSecondary),
+              color: theme.colorScheme.onSurface.withOpacity(0.6)),
         ],
       ),
     );
@@ -276,12 +293,14 @@ class _SummaryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: const TextStyle(
-                color: AppColors.textHint, fontSize: 11)),
+            style: TextStyle(
+                color: theme.colorScheme.onSurface.withOpacity(0.45),
+                fontSize: 11)),
         Text(value,
             style: TextStyle(
                 color: color,
@@ -301,32 +320,46 @@ class _RecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final timeStr =
         '${record.intakeAt.hour.toString().padLeft(2, '0')}:${record.intakeAt.minute.toString().padLeft(2, '0')}';
+    final isDevice = record.source == 'device';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Container(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(10),
+            color: AppColors.primary.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Icon(Icons.fitness_center,
-              color: AppColors.primary, size: 20),
+              color: AppColors.primary, size: 22),
         ),
         title: Text(
           timeStr,
-          style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600),
+          style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+              fontSize: 15),
         ),
-        subtitle: Text(
-          record.source == 'device' ? '디바이스 자동' : '수동 기록',
-          style: const TextStyle(
-              color: AppColors.textSecondary, fontSize: 12),
+        subtitle: Row(
+          children: [
+            Icon(
+              isDevice ? Icons.bluetooth : Icons.edit_outlined,
+              size: 12,
+              color: theme.colorScheme.onSurface.withOpacity(0.4),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              isDevice ? '디바이스 자동' : '수동 기록',
+              style: TextStyle(
+                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                  fontSize: 12),
+            ),
+          ],
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -344,15 +377,17 @@ class _RecordTile extends StatelessWidget {
                 ),
                 Text(
                   '${record.calories.toStringAsFixed(0)}kcal',
-                  style: const TextStyle(
-                      color: AppColors.textHint, fontSize: 11),
+                  style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.4),
+                      fontSize: 11),
                 ),
               ],
             ),
             const SizedBox(width: 4),
             IconButton(
-              icon: const Icon(Icons.delete_outline,
-                  color: AppColors.textHint, size: 20),
+              icon: Icon(Icons.delete_outline,
+                  color: theme.colorScheme.onSurface.withOpacity(0.3),
+                  size: 20),
               onPressed: onDelete,
             ),
           ],

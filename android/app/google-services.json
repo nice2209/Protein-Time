@@ -12,7 +12,20 @@
           "package_name": "com.proteintime.protein_time"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "13647484874-5bn5c83kljfb497a4o6lpj132m0mr66l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.proteintime.protein_time",
+            "certificate_hash": "cd2ccb5d2354bbea251eda7464caab62bfd5b2c4"
+          }
+        },
+        {
+          "client_id": "13647484874-0rm353jj3qkk8qt2tnsj6ol9v4dj2ega.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDKcbGThZheHcfyg_13bPd-LA1RFqA9ZMw"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "13647484874-0rm353jj3qkk8qt2tnsj6ol9v4dj2ega.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "13647484874-bckqr5f043knuo3s2eguqlsmeoj02uep.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.proteintime.proteinTime"
+              }
+            }
+          ]
         }
       }
     }

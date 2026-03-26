@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/snack_bar_helper.dart';
 import '../../data/datasources/firestore_datasource.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../routing/app_router.dart';
@@ -14,29 +18,92 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+
   @override
   void initState() {
     super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeIn,
+    );
+    _fadeController.forward();
     _navigate();
   }
 
+  @override
+  void dispose() {
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _requestNotificationPermissionIfNeeded() async {
+    if (kIsWeb) return;
+    final prefs = await SharedPreferences.getInstance();
+    final alreadyAsked =
+        prefs.getBool('notification_permission_asked') ?? false;
+    if (alreadyAsked) return;
+
+    if (!mounted) return;
+    final granted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: const Text('알림 권한 필요'),
+        content: const Text(
+          '섭취 시간 알림을 받으려면 알림 권한이 필요합니다.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('나중에'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('허용'),
+          ),
+        ],
+      ),
+    );
+
+    await prefs.setBool('notification_permission_asked', true);
+
+    if (granted == true) {
+      await Permission.notification.request();
+    } else {
+      if (mounted) {
+        SnackBarHelper.showInfo(context, '알림 설정에서 언제든 변경할 수 있습니다');
+      }
+    }
+  }
+
   Future<void> _navigate() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(const Duration(milliseconds: 2500));
+    if (!mounted) return;
+
+    await _requestNotificationPermissionIfNeeded();
     if (!mounted) return;
 
     final user = ref.read(authRepositoryProvider).currentUser;
     if (user == null) {
       context.go(AppRoutes.login);
     } else {
-      // 이메일 인증 여부 확인
       await user.reload();
-      if (!user.emailVerified) {
+      // Google 계정은 이미 인증된 상태이므로 emailVerified 체크 건너뜀
+      final isGoogleUser = user.providerData
+          .any((p) => p.providerId == 'google.com');
+      if (!isGoogleUser && !user.emailVerified) {
         if (!mounted) return;
         context.go(AppRoutes.emailVerify);
         return;
       }
-      // isOnboarded 확인 후 분기
       try {
         final doc = await ref
             .read(firestoreDataSourceProvider)
@@ -55,64 +122,86 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.backgroundDark : AppColors.primary;
+    final textColor = Colors.white;
+    final subtitleColor = Colors.white.withOpacity(0.75);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: bgColor,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // 로고
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(24),
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 로고 이미지
+              Image.asset(
+                'assets/images/main_logo.png',
+                width: 160,
+                height: 160,
+                fit: BoxFit.contain,
               ),
-              child: const Center(
-                child: Text(
-                  'PT',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                  ),
+              const SizedBox(height: 16),
+              Text(
+                '나만의 단백질 루틴',
+                style: TextStyle(
+                  color: subtitleColor,
+                  fontSize: 14,
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              '프로틴타임',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              '나만의 단백질 루틴',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 60),
-            const CircularProgressIndicator(
-              color: AppColors.primary,
-              strokeWidth: 2,
-            ),
-          ],
+              const SizedBox(height: 64),
+              // 커스텀 스피너 이미지
+              _RotatingSpinner(),
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: const Padding(
-        padding: EdgeInsets.only(bottom: 40),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.only(bottom: 40),
         child: Text(
           'v1.0.0',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textHint, fontSize: 12),
+          style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
         ),
+      ),
+    );
+  }
+}
+
+class _RotatingSpinner extends StatefulWidget {
+  @override
+  State<_RotatingSpinner> createState() => _RotatingSpinnerState();
+}
+
+class _RotatingSpinnerState extends State<_RotatingSpinner>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _ctrl,
+      child: Image.asset(
+        'assets/images/loading_spinner.png',
+        width: 40,
+        height: 40,
+        fit: BoxFit.contain,
       ),
     );
   }

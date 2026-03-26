@@ -57,4 +57,34 @@ class FirestoreDataSource {
         .map((snap) =>
             snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
   }
+
+  // 버그 신고 저장
+  Future<void> saveBugReport(Map<String, dynamic> data) async {
+    final docRef = _db.collection('bug_reports').doc();
+    await docRef.set({...data, 'id': docRef.id});
+  }
+
+  // 사용자 문서 단건 조회 (null이면 미존재)
+  Future<Map<String, dynamic>?> getUserDocument(String uid) async {
+    final snap = await _users.doc(uid).get();
+    return snap.data();
+  }
+
+  // 사용자 문서 생성 (Google 로그인 최초 시)
+  Future<void> createUserDocument(
+      String uid, Map<String, dynamic> data) async {
+    await _users.doc(uid).set(data);
+  }
+
+  // 사용자 데이터 전체 삭제 (계정 탈퇴 시 호출)
+  Future<void> deleteUserData(String uid) async {
+    // intake_records 컬렉션의 해당 uid 문서들 조회 후 배치 삭제
+    final records = await intakeRecords(uid).get();
+    final batch = _db.batch();
+    for (final doc in records.docs) {
+      batch.delete(doc.reference);
+    }
+    batch.delete(_users.doc(uid));
+    await batch.commit();
+  }
 }

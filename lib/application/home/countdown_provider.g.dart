@@ -6,9 +6,9 @@ part of 'countdown_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$nextIntakeTimeHash() => r'd44e08eefee0f993d3ffe41cf7760e2bf507794b';
+String _$nextIntakeTimeHash() => r'5fac8bdc7e4a6045b692e054c48f57fdb21a82e5';
 
-/// 다음 섭취 예정 시간 (null = 오늘 모두 완료)
+/// 다음 섭취 예정 시간 (null = 오늘 모두 완료 또는 스케줄 미설정)
 ///
 /// Copied from [nextIntakeTime].
 @ProviderFor(nextIntakeTime)
@@ -23,13 +23,13 @@ final nextIntakeTimeProvider = AutoDisposeProvider<DateTime?>.internal(
 );
 
 typedef NextIntakeTimeRef = AutoDisposeProviderRef<DateTime?>;
-String _$countdownStreamHash() => r'3a8ca8bf2054230b20f3f0662d1473934486323d';
+String _$countdownStreamHash() => r'ee16385281c1ec655c20842e3d6c4af188bd4331';
 
 /// 다음 섭취까지 남은 Duration 스트림 (1초마다 갱신)
 ///
 /// Copied from [countdownStream].
 @ProviderFor(countdownStream)
-final countdownStreamProvider = AutoDisposeStreamProvider<Duration>.internal(
+final countdownStreamProvider = AutoDisposeStreamProvider<Duration?>.internal(
   countdownStream,
   name: r'countdownStreamProvider',
   debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
@@ -39,6 +39,6 @@ final countdownStreamProvider = AutoDisposeStreamProvider<Duration>.internal(
   allTransitiveDependencies: null,
 );
 
-typedef CountdownStreamRef = AutoDisposeStreamProviderRef<Duration>;
+typedef CountdownStreamRef = AutoDisposeStreamProviderRef<Duration?>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

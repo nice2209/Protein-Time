@@ -1,14 +1,18 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/ai_recommendation.dart';
-import '../../domain/models/user_model.dart';
 
 part 'ai_controller.g.dart';
 
-// TODO: 프로덕션에서는 Cloud Functions으로 이동 (API 키 보호)
-const _openAiApiKey = String.fromEnvironment('OPENAI_API_KEY', defaultValue: '');
+/// Gemini API 키는 빌드 시 --dart-define=GEMINI_API_KEY=<key> 로 주입
+/// 절대 코드에 직접 넣지 마세요
+const _geminiApiKey =
+    String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
 
 @riverpod
 class AiController extends _$AiController {
@@ -16,99 +20,96 @@ class AiController extends _$AiController {
   AsyncValue<AiRecommendation?> build() => const AsyncValue.data(null);
 
   Future<void> getRecommendation({
-    required UserProfile profile,
-    String apiKey = _openAiApiKey,
+    required double height,
+    required double weight,
+    double? muscleMass,
+    required int age,
+    required String purpose,
+    required int dailyIntakeCount,
   }) async {
-    if (apiKey.isEmpty) {
+    if (_geminiApiKey.isEmpty) {
       state = AsyncValue.error(
-        'OpenAI API 키가 설정되지 않았습니다',
+        'Gemini API 키가 설정되지 않았습니다. '
+        '--dart-define=GEMINI_API_KEY=<key> 로 빌드하세요.',
         StackTrace.current,
       );
       return;
     }
 
     state = const AsyncValue.loading();
-
-    final purposeMap = {
-      'muscle_gain': '근육 증가 (벌크업)',
-      'diet': '다이어트 (체지방 감소)',
-      'health': '건강 유지',
-      'recovery': '운동 회복',
-      'etc': '기타',
-    };
-
-    final prompt = '''
-다음 사용자 정보를 바탕으로 하루 단백질 섭취 계획을 추천해주세요.
+    try {
+      final model = GenerativeModel(
+        model: 'gemini-2.5-flash-lite-preview-06-17',
+        apiKey: _geminiApiKey,
+      );
+      final prompt = '''
+당신은 운동 영양 전문가입니다. 아래 사용자 정보를 바탕으로 최적의 단백질 보충제 섭취 계획을 추천해주세요.
 
 사용자 정보:
-- 키: ${profile.height.toStringAsFixed(0)}cm
-- 몸무게: ${profile.weight.toStringAsFixed(0)}kg
-- ${profile.muscleMass != null ? '근육량: ${profile.muscleMass!.toStringAsFixed(0)}kg' : ''}
-- 나이: ${profile.age}세
-- 목적: ${purposeMap[profile.purpose] ?? profile.purpose}
-- 하루 섭취 횟수: ${profile.dailyIntakeCount}회
+- 키: ${height}cm
+- 몸무게: ${weight}kg
+- 근육량: ${muscleMass != null ? '${muscleMass}kg' : '정보 없음'}
+- 나이: ${age}세
+- 섭취 목적: $purpose
+- 하루 섭취 횟수: $dailyIntakeCount회
 
-아래 JSON 형식으로만 응답해주세요 (다른 텍스트 없이):
+아래 JSON 형식으로만 응답해주세요. 다른 텍스트는 포함하지 마세요:
 {
-  "dailyProteinGram": <하루 목표 단백질량(g) - 숫자>,
-  "perIntakeGram": <1회 섭취량(g) - 숫자>,
-  "intakeCount": <하루 섭취 횟수 - 숫자>,
-  "reasoning": <추천 이유 한국어로 2-3문장>
+  "dailyProteinGram": 숫자,
+  "servingsPerDay": 숫자,
+  "proteinPerServing": 숫자,
+  "reasoning": "추천 이유 한국어로 2~3문장",
+  "tips": ["팁1", "팁2", "팁3"]
 }
 ''';
-
-    try {
-      final response = await http.post(
-        Uri.parse('https://api.openai.com/v1/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $apiKey',
-        },
-        body: jsonEncode({
-          'model': 'gpt-4o-mini',
-          'messages': [
-            {
-              'role': 'system',
-              'content': '당신은 스포츠 영양 전문가입니다. 사용자 정보를 분석하여 최적의 단백질 섭취 계획을 JSON 형식으로만 제공합니다.',
-            },
-            {
-              'role': 'user',
-              'content': prompt,
-            },
-          ],
-          'temperature': 0.3,
-          'max_tokens': 500,
-        }),
-      );
-
-      if (response.statusCode != 200) {
-        throw Exception('API 오류: ${response.statusCode}');
-      }
-
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      final content =
-          body['choices'][0]['message']['content'] as String;
-
-      // JSON 파싱 (마크다운 코드블록 제거)
-      final cleaned = content
-          .replaceAll('```json', '')
-          .replaceAll('```', '')
+      final response = await model.generateContent([Content.text(prompt)]);
+      final text = response.text ?? '';
+      // JSON 블록 마커 제거 후 파싱
+      final jsonStr = text
+          .replaceAll(RegExp(r'```json\s*'), '')
+          .replaceAll(RegExp(r'```\s*'), '')
           .trim();
-      final data = jsonDecode(cleaned) as Map<String, dynamic>;
-
+      final Map<String, dynamic> data =
+          jsonDecode(jsonStr) as Map<String, dynamic>;
+      final servingsPerDay = (data['servingsPerDay'] as num).toInt();
+      final proteinPerServing =
+          (data['proteinPerServing'] as num).toDouble();
       final recommendation = AiRecommendation(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        dailyProteinGram:
-            (data['dailyProteinGram'] as num).toDouble(),
-        perIntakeGram: (data['perIntakeGram'] as num).toDouble(),
-        intakeCount: (data['intakeCount'] as num).toInt(),
+        dailyProteinGram: (data['dailyProteinGram'] as num).toDouble(),
+        servingsPerDay: servingsPerDay,
+        proteinPerServing: proteinPerServing,
+        // perIntakeGram 및 intakeCount 는 새 필드에서 유도 (하위 호환)
+        perIntakeGram: proteinPerServing,
+        intakeCount: servingsPerDay,
         reasoning: data['reasoning'] as String,
+        tips: List<String>.from(data['tips'] as List),
         createdAt: DateTime.now(),
       );
-
       state = AsyncValue.data(recommendation);
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      state = AsyncValue.error(
+        'AI 추천을 가져오는 데 실패했습니다: $e',
+        st,
+      );
     }
+  }
+
+  Future<void> applyRecommendation(AiRecommendation rec) async {
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
+    if (uid == null) return;
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('ai_recommendations')
+        .add({
+      'dailyProteinGram': rec.dailyProteinGram,
+      'servingsPerDay': rec.servingsPerDay,
+      'proteinPerServing': rec.proteinPerServing,
+      'reasoning': rec.reasoning,
+      'tips': rec.tips,
+      'createdAt': rec.createdAt.toIso8601String(),
+      'appliedAt': FieldValue.serverTimestamp(),
+    });
   }
 }

@@ -5,6 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../domain/models/intake_schedule.dart';
+
 class NotificationService {
   static const _intakeChannelId = 'pt_intake';
   static const _intakeChannelName = '섭취 알림';
@@ -65,17 +67,21 @@ class NotificationService {
     return true;
   }
 
-  // ── 섭취 알림 예약 ───────────────────────────────────────
-  Future<void> scheduleIntakeNotifications(int dailyCount) async {
+  // ── 섭취 알림 예약 (intakeSchedules 기반) ────────────────
+  Future<void> scheduleIntakeNotifications(
+      List<IntakeSchedule> schedules) async {
     if (kIsWeb) return;
+    if (schedules.isEmpty) return;
 
     await cancelIntakeNotifications();
 
-    final times = getScheduledTimePairs(dailyCount);
+    final enabledSchedules =
+        schedules.where((s) => s.enabled).toList();
 
-    for (int i = 0; i < times.length; i++) {
-      final (hour, minute) = times[i];
-      final scheduledDate = _nextInstanceOfTime(hour, minute);
+    for (int i = 0; i < enabledSchedules.length && i < 6; i++) {
+      final schedule = enabledSchedules[i];
+      final scheduledDate =
+          _nextInstanceOfTime(schedule.hour, schedule.minute);
 
       await _plugin.zonedSchedule(
         _intakeBaseId + i,
@@ -130,18 +136,27 @@ class NotificationService {
     return scheduled;
   }
 
-  // ── 예약 시간 목록 (화면 표시용) ─────────────────────────
-  /// (hour, minute) 쌍 목록 반환
-  List<(int, int)> getScheduledTimePairs(int dailyCount) {
-    const startHour = 7;
-    const endHour = 22;
-    final intervalMinutes =
-        ((endHour - startHour) * 60 / dailyCount).round();
+  // ── 예약 시간 목록 (화면 표시용, schedules 기반) ──────────
+  /// IntakeSchedule 목록에서 (hour, minute) 쌍 목록 반환
+  List<(int, int)> getScheduledTimePairs(List<IntakeSchedule> schedules) {
+    return schedules
+        .where((s) => s.enabled)
+        .map((s) => (s.hour, s.minute))
+        .toList();
+  }
 
-    return List.generate(dailyCount, (i) {
-      final totalMinutes = startHour * 60 + i * intervalMinutes;
-      return (totalMinutes ~/ 60, totalMinutes % 60);
-    });
+  /// 화면에 표시할 문자열 목록 (예: ['오전 7:00', '오후 1:30'])
+  List<String> getScheduledTimeLabels(List<IntakeSchedule> schedules) {
+    return getScheduledTimePairs(schedules).map((pair) {
+      final (hour, minute) = pair;
+      final period = hour < 12 ? '오전' : '오후';
+      final displayHour = hour == 0
+          ? 12
+          : hour > 12
+              ? hour - 12
+              : hour;
+      return '$period $displayHour:${minute.toString().padLeft(2, '0')}';
+    }).toList();
   }
 
   // ── 테스트 알림 (5초 후) ─────────────────────────────────
@@ -178,19 +193,4 @@ class NotificationService {
           UILocalNotificationDateInterpretation.absoluteTime,
     );
   }
-
-  /// 화면에 표시할 문자열 목록 (예: ['오전 7:00', '오후 1:30'])
-  List<String> getScheduledTimeLabels(int dailyCount) {
-    return getScheduledTimePairs(dailyCount).map((pair) {
-      final (hour, minute) = pair;
-      final period = hour < 12 ? '오전' : '오후';
-      final displayHour = hour == 0
-          ? 12
-          : hour > 12
-              ? hour - 12
-              : hour;
-      return '$period $displayHour:${minute.toString().padLeft(2, '0')}';
-    }).toList();
-  }
 }
-

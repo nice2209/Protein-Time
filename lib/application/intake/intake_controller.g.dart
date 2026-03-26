@@ -6,7 +6,7 @@ part of 'intake_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$intakeControllerHash() => r'24edcf237a89d07c2fbc1eefabace68d699ab9ed';
+String _$intakeControllerHash() => r'0c33e2daf6fd8a26b5ab0a43b4bd293054c3b710';
 
 /// See also [IntakeController].
 @ProviderFor(IntakeController)

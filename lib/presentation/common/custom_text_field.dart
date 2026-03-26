@@ -17,6 +17,7 @@ class CustomTextField extends StatelessWidget {
   final int? maxLines;
   final FocusNode? focusNode;
   final TextInputAction? textInputAction;
+  final String? suffixText;
 
   const CustomTextField({
     super.key,
@@ -35,10 +36,12 @@ class CustomTextField extends StatelessWidget {
     this.maxLines = 1,
     this.focusNode,
     this.textInputAction,
+    this.suffixText,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
@@ -51,12 +54,19 @@ class CustomTextField extends StatelessWidget {
       maxLines: maxLines,
       focusNode: focusNode,
       textInputAction: textInputAction,
-      style: const TextStyle(color: Colors.white, fontSize: 16),
+      style: TextStyle(
+        color: theme.colorScheme.onSurface,
+        fontSize: 16,
+      ),
       decoration: InputDecoration(
         labelText: labelText,
         hintText: hintText,
         suffixIcon: suffixIcon,
         prefixIcon: prefixIcon,
+        suffixText: suffixText,
+        suffixStyle: TextStyle(
+          color: theme.colorScheme.onSurface.withOpacity(0.5),
+        ),
       ),
     );
   }

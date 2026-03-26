@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../application/home/home_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
+import '../../core/utils/error_handler.dart';
+import '../../core/utils/snack_bar_helper.dart';
+import '../../data/datasources/firestore_datasource.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../routing/app_router.dart';
+
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -92,6 +96,22 @@ class AccountScreen extends ConsumerWidget {
                       endIndent: 16,
                       color: AppColors.surfaceVariant),
                   ListTile(
+                    leading: const Icon(Icons.bug_report_outlined,
+                        color: AppColors.textSecondary, size: 22),
+                    title: const Text('버그 신고',
+                        style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 15)),
+                    trailing: const Icon(Icons.chevron_right,
+                        color: AppColors.textHint),
+                    onTap: () => context.push(AppRoutes.bugReport),
+                  ),
+                  const Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: AppColors.surfaceVariant),
+                  ListTile(
                     leading: const Icon(Icons.logout,
                         color: AppColors.error, size: 22),
                     title: const Text('로그아웃',
@@ -131,8 +151,8 @@ class AccountScreen extends ConsumerWidget {
     switch (providerId) {
       case 'password':
         return '이메일';
-      case 'kakao.com':
-        return '카카오';
+      case 'google.com':
+        return 'Google';
       default:
         return providerId;
     }
@@ -174,7 +194,7 @@ class AccountScreen extends ConsumerWidget {
         title: const Text('회원 탈퇴',
             style: TextStyle(color: AppColors.textPrimary)),
         content: const Text(
-          '탈퇴하면 모든 데이터가 삭제되며 복구할 수 없습니다.\n정말 탈퇴하시겠습니까?',
+          '계정을 삭제하면 모든 데이터가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
@@ -185,22 +205,7 @@ class AccountScreen extends ConsumerWidget {
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
-              try {
-                await ref
-                    .read(authRepositoryProvider)
-                    .currentUser
-                    ?.delete();
-                if (context.mounted) context.go(AppRoutes.login);
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(e.toString()),
-                      backgroundColor: AppColors.error,
-                    ),
-                  );
-                }
-              }
+              await _deleteAccount(context, ref);
             },
             child: const Text('탈퇴',
                 style: TextStyle(color: AppColors.error)),
@@ -208,6 +213,32 @@ class AccountScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _deleteAccount(
+      BuildContext context, WidgetRef ref) async {
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
+    if (uid == null) return;
+
+    try {
+      // 1. Firestore 데이터 삭제 (intake_records + users/{uid})
+      await ref
+          .read(firestoreDataSourceProvider)
+          .deleteUserData(uid);
+
+      // 2. Firebase Auth 계정 삭제
+      await ref
+          .read(authRepositoryProvider)
+          .currentUser
+          ?.delete();
+
+      if (context.mounted) context.go(AppRoutes.login);
+    } catch (e) {
+      if (context.mounted) {
+        SnackBarHelper.showError(
+            context, ErrorHandler.getMessage(e));
+      }
+    }
   }
 }
 

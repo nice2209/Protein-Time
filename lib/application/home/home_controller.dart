@@ -56,7 +56,7 @@ Stream<List<IntakeRecord>> todayIntakeRecords(TodayIntakeRecordsRef ref) {
 double todayTotalGram(TodayTotalGramRef ref) {
   final records = ref.watch(todayIntakeRecordsProvider);
   return records.maybeWhen(
-    data: (list) => list.fold(0.0, (sum, r) => sum + r.proteinGram),
+    data: (list) => list.fold(0.0, (acc, r) => acc + r.proteinGram),
     orElse: () => 0.0,
   );
 }

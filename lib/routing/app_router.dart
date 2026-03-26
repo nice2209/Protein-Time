@@ -11,6 +11,7 @@ import '../presentation/onboarding/ai_result_screen.dart';
 import '../presentation/home/home_screen.dart';
 import '../presentation/profile/profile_screen.dart';
 import '../presentation/profile/account_screen.dart';
+import '../presentation/profile/bug_report_screen.dart';
 import '../presentation/settings/intake_settings_screen.dart';
 import '../presentation/settings/protein_settings_screen.dart';
 import '../presentation/settings/notification_settings_screen.dart';
@@ -34,6 +35,7 @@ abstract class AppRoutes {
   static const String notificationSettings = '/settings/notification';
   static const String records = '/records';
   static const String device = '/device';
+  static const String bugReport = '/bug-report';
 }
 
 @riverpod
@@ -96,6 +98,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.device,
         builder: (context, state) => const DeviceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bugReport,
+        builder: (context, state) => const BugReportScreen(),
       ),
     ],
   );

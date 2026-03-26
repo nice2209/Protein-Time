@@ -6,7 +6,7 @@ part of 'ai_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$aiControllerHash() => r'08ad888492dd4f79e262a94cf0638c251e90091e';
+String _$aiControllerHash() => r'27e96d0825495ccbfbd430ea5ea560eeda8e9ac0';
 
 /// See also [AiController].
 @ProviderFor(AiController)

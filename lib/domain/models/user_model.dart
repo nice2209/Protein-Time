@@ -11,7 +11,7 @@ class UserModel with _$UserModel {
     required String id,
     required String email,
     required String displayName,
-    required String authProvider, // 'email' | 'kakao'
+    required String authProvider, // 'email' | 'google'
     required DateTime createdAt,
     required DateTime updatedAt,
     @Default(false) bool isOnboarded,

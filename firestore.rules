@@ -43,6 +43,15 @@ service cloud.firestore {
       }
     }
 
+    // ── bug_reports 컬렉션 ──────────────────────────────────
+    match /bug_reports/{reportId} {
+      // 생성: 인증된 유저만, uid가 본인 것
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+      // 읽기/수정/삭제: 서버사이드 관리만 (클라이언트 불가)
+      allow read, update, delete: if false;
+    }
+
     // ── 그 외 모든 경로 차단 ────────────────────────────────
     match /{document=**} {
       allow read, write: if false;

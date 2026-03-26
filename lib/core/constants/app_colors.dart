@@ -1,30 +1,44 @@
 import 'package:flutter/material.dart';
 
 abstract class AppColors {
-  // 메인 컬러 (에너지 오렌지)
+  // Brand
   static const Color primary = Color(0xFFFF6B2B);
-  static const Color primaryLight = Color(0xFFFF9255);
+  static const Color primaryLight = Color(0xFFFF8C5A);
+  static const Color primaryDark = Color(0xFFE55A1E);
 
-  // 배경
-  static const Color background = Color(0xFF0F0F0F);
-  static const Color surface = Color(0xFF1E1E1E);
-  static const Color surfaceVariant = Color(0xFF2A2A2A);
+  // Light mode
+  static const Color backgroundLight = Color(0xFFF7F7F8);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color textPrimaryLight = Color(0xFF1A1A1A);
+  static const Color textSecondaryLight = Color(0xFF6B7280);
+  static const Color dividerLight = Color(0xFFE5E7EB);
+  static const Color inputFillLight = Color(0xFFF3F4F6);
+  static const Color surfaceVariantLight = Color(0xFFF3F4F6);
 
-  // 텍스트
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFB0B0B0);
-  static const Color textHint = Color(0xFF6C6C6C);
+  // Dark mode
+  static const Color backgroundDark = Color(0xFF000000);
+  static const Color surfaceDark = Color(0xFF1C1C1E);
+  static const Color textPrimaryDark = Color(0xFFF5F5F5);
+  static const Color textSecondaryDark = Color(0xFF9CA3AF);
+  static const Color dividerDark = Color(0xFF2C2C2E);
+  static const Color inputFillDark = Color(0xFF2C2C2E);
+  static const Color surfaceVariantDark = Color(0xFF2C2C2E);
 
-  // 시스템
-  static const Color error = Color(0xFFFF3B30);
-  static const Color success = Color(0xFF34C759);
-  static const Color warning = Color(0xFFFFCC00);
+  // Semantic
+  static const Color success = Color(0xFF22C55E);
+  static const Color error = Color(0xFFEF4444);
+  static const Color warning = Color(0xFFF59E0B);
 
-  // 구분선
-  static const Color divider = Color(0xFF2A2A2A);
-
-  // 입력 필드
-  static const Color inputFill = Color(0xFF1E1E1E);
+  // Legacy aliases (dark-mode-only constants kept for backward compat)
+  // These map to the dark palette so existing hardcoded references still work.
+  static const Color background = backgroundDark;
+  static const Color surface = surfaceDark;
+  static const Color surfaceVariant = surfaceVariantDark;
+  static const Color textPrimary = textPrimaryDark;
+  static const Color textSecondary = textSecondaryDark;
+  static const Color textHint = Color(0xFF6B7280);
+  static const Color divider = dividerDark;
+  static const Color inputFill = inputFillDark;
   static const Color inputBorder = Color(0xFF3A3A3A);
-  static const Color inputFocused = Color(0xFFFF6B2B);
+  static const Color inputFocused = primary;
 }
